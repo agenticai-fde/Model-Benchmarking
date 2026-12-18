@@ -21,6 +21,19 @@ gpt-5.4-mini Results:
   Estimated Cost: n/a (add the model to PRICING)
 ```
 
+## Latest benchmark results
+
+Run on 2026-12-17 with the three sample prompts and the 500-token limit:
+
+| Deployment | Average latency | Average tokens | Script cost estimate |
+|---|---:|---:|---:|
+| gpt-5.4-mini | 2.22 s | 240 | n/a |
+| gpt-4o | 3.97 s | 378 | $0.0166 |
+
+These are small-sample results, not a comprehensive benchmark. The `gpt-5`
+run was not measured because its GlobalBatch deployment does not support the
+script's synchronous requests. See [RESULTS.md](RESULTS.md) for details.
+
 ## Files
 
 | File | Purpose |
