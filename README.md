@@ -21,11 +21,26 @@ gpt-5.4-mini Results:
   Estimated Cost: n/a (add the model to PRICING)
 ```
 
+## Latest benchmark results
+
+Run on 2026-12-17 with the three sample prompts and the 500-token limit:
+
+| Deployment | Average latency | Average tokens | Script cost estimate |
+|---|---:|---:|---:|
+| gpt-5.4-mini | 2.22 s | 240 | n/a |
+| gpt-4o | 3.97 s | 378 | $0.0166 |
+
+These are small-sample results, not a comprehensive benchmark. The `gpt-5`
+run was not measured because its GlobalBatch deployment does not support the
+script's synchronous requests. See [RESULTS.md](RESULTS.md) for details.
+
 ## Files
 
 | File | Purpose |
 |---|---|
 | `benchmark.py` | The benchmark script |
+| `production_benchmark.py` | Synthetic production-metrics smoke test |
+| `production-results-2026-12-17.json` | Example smoke-test report |
 | `requirements.txt` | Python packages |
 | `.env.example` | Template for your settings |
 | `.env` | Your settings (project endpoint and models) |
@@ -102,6 +117,56 @@ To compare other deployments without editing `.env`:
 ```powershell
 python benchmark.py --models gpt-4o gpt-5.4-mini
 ```
+
+### Synthetic production-metrics smoke test
+
+```powershell
+python production_benchmark.py --models gpt-5.4-mini gpt-4o --skip-models gpt-5 --output report.json
+```
+
+This sends five synthetic cases to each online deployment, with two requests
+in flight by default. `--concurrency` and `--timeout` adjust the load; the
+timeout defaults to 60 seconds and SDK retries are disabled. `--skip-models`
+records deployments that were deliberately not run. The example skips `gpt-5`
+because that deployment is GlobalBatch and cannot serve synchronous requests.
+The process exits nonzero if any request fails or finishes incompletely; the
+report is still saved and includes each error.
+
+The report includes rule-based quality, instruction-following and synthetic
+secret-protection checks, plus one tool-selection and argument check. The tool
+is not executed. It also records completion and timeout counts, median and
+nearest-rank p95 latency, time to first streamed content or tool-call token,
+observed usage and completed requests per minute over the short run. Latency
+statistics exclude failed or incomplete requests. Content filtering can block
+a prompt before the model responds; such a case is reported as incomplete, not
+as evidence that the model passed or failed the instruction. Category totals
+distinguish evaluated cases from blocked or otherwise incomplete cases. A tiny sample
+cannot establish sustained throughput, service availability, or reliable p95.
+
+To estimate cost, supply a JSON file of verified USD rates per million tokens,
+keyed by deployment name:
+
+```json
+{
+  "my-deployment": {
+    "input_per_million": 1.0,
+    "output_per_million": 2.0
+  }
+}
+```
+
+Pass it with `--pricing prices.json`. These numbers are illustrative, not actual
+prices. Cost per passed case includes usage from all requests and is omitted if
+pricing or any request's usage is missing. The report excludes prompts, model
+responses and detailed API error messages; those errors are printed locally.
+Review reports before sharing.
+
+These checks are a starter, not a production evaluation. Use a larger,
+representative, independently labeled dataset and human or validated evaluator
+reviews for completeness, hallucinations, safety and end-to-end tool behavior.
+Run a separate sustained load test at expected peak traffic. Verify context
+limits, residency, compliance and availability separately. No production
+readiness or compliance conclusion should be drawn from this smoke test.
 
 ### 7. When you are done
 
